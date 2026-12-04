@@ -50,7 +50,7 @@ class PublicStatusesIndex < Chewy::Index
         ),
       },
     },
-  }
+  }.deep_merge(ChineseSearch.analysis)
 
   index_scope ::Status.unscoped
     .kept
@@ -60,7 +60,10 @@ class PublicStatusesIndex < Chewy::Index
   root date_detection: false do
     field(:id, type: 'long')
     field(:account_id, type: 'long')
-    field(:text, type: 'text', analyzer: 'verbatim', value: ->(status) { status.searchable_text }) { field(:stemmed, type: 'text', analyzer: 'content') }
+    field(:text, type: 'text', analyzer: 'verbatim', value: ->(status) { status.searchable_text }) do
+      field(:stemmed, type: 'text', analyzer: 'content')
+      field(:zh, type: 'text', analyzer: 'zh_index', search_analyzer: 'zh_search') if ChineseSearch.enabled?
+    end
     field(:tags, type: 'text', analyzer: 'hashtag', value: ->(status) { status.tags.map(&:display_name) })
     field(:language, type: 'keyword')
     field(:properties, type: 'keyword', value: ->(status) { status.searchable_properties })
