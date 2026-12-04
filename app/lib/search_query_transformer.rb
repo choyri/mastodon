@@ -137,6 +137,12 @@ class SearchQueryTransformer < Parslet::Transform
     def to_query
       if @term.start_with?('#')
         { match: { tags: { query: @term, operator: 'and' } } }
+      elsif ChineseSearch.enabled? && @term.match?(/\A\p{Han}+\z/)
+        # IK 不一定单独索引每个汉字，连续原文仍可用短语查询命中。
+        { bool: { should: [
+          { match: { 'text.zh' => { query: @term, operator: 'and' } } },
+          { match_phrase: { text: @term } },
+        ] } }
       else
         { multi_match: { type: 'most_fields', query: @term, fields: ['text', 'text.stemmed'], operator: 'and' } }
       end
